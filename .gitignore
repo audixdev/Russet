@@ -1,0 +1,78 @@
+# Apple's files must never be committed. tests/repo/check_tracked_files.sh checks the same rules
+# by name and by content, so change both together.
+*.[iI][pP][sS][wW]
+*.[dD][mM][gG]
+*.[aA][eE][aA]
+*.[aA][eE][aA].key
+*.[iI][mM]4[pP]
+*.[iI][mM]4[mM]
+*.trustcache
+*.sparseimage
+*.sparsebundle/
+*.apfs
+*.shsh
+*.shsh2
+kernelcache*
+BuildManifest.plist
+Restore.plist
+SystemVersion.plist
+dyld_shared_cache*
+*.kext/
+*.framework/
+
+# Installed macOS systems and Russet's data, if a data folder is ever put inside the repository
+.russet-data
+/data/
+/firmware/
+/systems/
+/machines/
+/cache/
+/logs/
+/run/
+
+# iDroid's release packages, which the prebuilt guest programs are taken from
+*.apk
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+id_rsa*
+id_ed25519*
+*.minisign-secret
+secrets/
+.netrc
+
+# Build output
+/build/
+/build-*/
+/out/
+/dist/
+/work/
+/result
+/result-*
+target/
+*.AppImage
+*.AppImage.zsync
+*.o
+*.a
+*.so
+core.[0-9]*
+*.core
+compile_commands.json
+__pycache__/
+*.pyc
+
+# Local tools and editors
+.direnv/
+.cache/
+.vscode/
+.idea/
+*.swp
+.claude/settings.local.json
+CMakeUserPresets.json

@@ -1,0 +1,7 @@
+raised: 1, kept 1.25
+blocked: 0, unblocked: 1
+alarms: 2, sleep ended early: 1
+write fault: signal 11, right address: 1
+read fault: signal 11, right address: 1
+child exit: 7
+child signal: 15

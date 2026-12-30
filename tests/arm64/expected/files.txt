@@ -1,0 +1,3 @@
+size 20480 mode 640 links 1
+entries 4
+ok

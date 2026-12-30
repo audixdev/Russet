@@ -1,0 +1,185 @@
+{
+  "nodes": {
+    "dynarmic": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798624927,
+        "narHash": "sha256-tJCiVjEKww6acRMccpF0gs0ZS8UlZyiGzCSV74msySo=",
+        "ref": "x86sim",
+        "rev": "d3dec14873c0a363994692b3b947d3415214d085",
+        "shallow": true,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/dynarmic"
+      },
+      "original": {
+        "ref": "x86sim",
+        "rev": "d3dec14873c0a363994692b3b947d3415214d085",
+        "shallow": true,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/dynarmic"
+      }
+    },
+    "fenix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src"
+      },
+      "locked": {
+        "lastModified": 1798473549,
+        "narHash": "sha256-Yyo2hrZHmHMK6QYpovN/RPk/NnmwRr+/rH1SkHpu1ME=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "d5e5055f2e7109b55df0c4ef32187ecf7cd4830f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
+    "idroid": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798624722,
+        "narHash": "sha256-U3EduIK1sST9xUtGrTeClR7+x+u4EoOl4VtUuwmeT6I=",
+        "ref": "x86sim",
+        "rev": "b243b5db1b9424b5e3fba52b77021ea4874bad8a",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/iDroid"
+      },
+      "original": {
+        "ref": "x86sim",
+        "rev": "b243b5db1b9424b5e3fba52b77021ea4874bad8a",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/iDroid"
+      }
+    },
+    "idroid-gpu": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798497413,
+        "narHash": "sha256-p53Qz8JYu5hxgWPE/qYGDc4nvfOLb1Yv5QF7ihE+D+g=",
+        "ref": "x86sim",
+        "rev": "f55fc94a5c0b0ff2c6cace4fcc7bc36dc0aca907",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/iDroid"
+      },
+      "original": {
+        "ref": "x86sim",
+        "rev": "f55fc94a5c0b0ff2c6cace4fcc7bc36dc0aca907",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/iDroid"
+      }
+    },
+    "metal2vulkan": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798505705,
+        "narHash": "sha256-lx37hj/Yax+FDswcAGUAWtsCn8eMN39SMZo5WNwczd8=",
+        "ref": "x86sim",
+        "rev": "a2e72842e32bce81ba3cdfef6c4d99bea8be97f4",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/metal2vulkan"
+      },
+      "original": {
+        "ref": "x86sim",
+        "rev": "a2e72842e32bce81ba3cdfef6c4d99bea8be97f4",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/metal2vulkan"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796288735,
+        "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "reims-vgpu": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798034949,
+        "narHash": "sha256-7knqyLtkkdUuZON/43snM5b8HflV3Yh1g9/fyMZc4Jo=",
+        "owner": "steelbrain",
+        "repo": "reims-vgpu",
+        "rev": "3b899cbdf39314775630789ea9969b660c89e82a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "steelbrain",
+        "repo": "reims-vgpu",
+        "rev": "3b899cbdf39314775630789ea9969b660c89e82a",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "dynarmic": "dynarmic",
+        "fenix": "fenix",
+        "idroid": "idroid",
+        "idroid-gpu": "idroid-gpu",
+        "metal2vulkan": "metal2vulkan",
+        "nixpkgs": "nixpkgs",
+        "reims-vgpu": "reims-vgpu",
+        "x86sim": "x86sim"
+      }
+    },
+    "rust-analyzer-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798444634,
+        "narHash": "sha256-FT73vt93uXraKRlUGO+E5AEKI6PPJ3ssM7UzQheIcE8=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "49d15658bf901401c31c7edb97e1187eef2fd169",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
+      }
+    },
+    "x86sim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798518580,
+        "narHash": "sha256-aem1Yo06mdE8zDFQETJ9QvrjeW3VEYcWrssthShW0Xc=",
+        "ref": "refs/heads/main",
+        "rev": "6f5f799262bb87d4187921adf78808625ace73f8",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/x86sim"
+      },
+      "original": {
+        "rev": "6f5f799262bb87d4187921adf78808625ace73f8",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/x86sim/x86sim"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

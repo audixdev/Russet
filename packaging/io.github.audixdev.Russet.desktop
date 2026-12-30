@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Russet
+Comment=Run macOS on this computer
+Exec=russet
+Icon=io.github.audixdev.Russet
+Terminal=false
+Categories=System;Emulator;
+StartupWMClass=io.github.audixdev.Russet

@@ -1,0 +1,10 @@
+thread 0: 7
+thread 1: 100007
+thread 2: 200007
+thread 3: 300007
+thread 4: 400007
+thread 5: 500007
+thread 6: 600007
+thread 7: 700007
+added 800000 small 0 maximum 699993 locked 80000 joined 140 main 7
+wide 80000 240000

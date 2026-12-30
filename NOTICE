@@ -1,0 +1,38 @@
+Russet
+Copyright (C) 2026 the Russet authors
+
+Russet is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See
+LICENSE.
+
+Code from other projects keeps its own copyright and license. UPSTREAM.md lists the exact versions.
+
+Component         License                                 Source
+---------         -------                                 ------
+iDroid            GPL-3.0                                 https://github.com/tiann/iDroid, and x86Sim's fork of it,
+  (iCore, fwprep, gpu-host, and the programs               https://github.com/x86sim/iDroid
+  that run inside macOS)
+x86Sim            GPL-3.0                                 https://github.com/x86sim/x86sim
+  (parts of src/ follow it)
+reims-vgpu        GPL-2.0-or-later OR LGPL-3.0-or-later   https://github.com/steelbrain/reims-vgpu
+metal2vulkan      GPL-2.0-or-later OR LGPL-3.0-or-later   https://github.com/steelbrain/metal2vulkan, and x86Sim's fork of
+                                                          it, https://github.com/x86sim/metal2vulkan
+dynarmic          0BSD                                    https://github.com/x86sim/dynarmic (branch x86sim), a fork of
+                                                          azahar-emu/dynarmic
+  with its bundled biscuit (MIT), fmt (MIT), mcl (MIT), oaknut (MIT), robin-map (MIT), xbyak (BSD-3-Clause),
+  zycore (MIT) and zydis (MIT)
+Boost             BSL-1.0                                 https://www.boost.org (headers, used by dynarmic)
+Qt 6              LGPL-3.0                                https://www.qt.io
+SDL 3             Zlib                                    https://www.libsdl.org
+curl              curl                                    https://curl.se
+zlib              Zlib                                    https://zlib.net
+type2-runtime     MIT                                     https://github.com/AppImage/type2-runtime (AppImage only)
+
+The AppImage also holds what these need, as Nix packages in its nix/store: the C and C++ libraries, Mesa, systemd and
+others, each with its own license. flake.lock names the version of nixpkgs they are built from.
+
+The programs that run inside macOS are iDroid's own builds, from its release v0.12.0. Their source is that tag of its
+repository, in guest/ and gpu/, and reims-vgpu's.
+
+Russet contains no Apple software. Apple, Mac, macOS and Metal are trademarks of Apple Inc. Russet is not affiliated
+with or endorsed by Apple, iDroid or x86Sim.
