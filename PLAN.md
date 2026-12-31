@@ -13,15 +13,16 @@ turned out.
 | 4 dyld runs a command-line program | done | `icore.macos-programs` |
 | 5 launchd and a shell | done | `session.boot`, also with the Nix package |
 | 6 Desktop, full screen, capture | done, faults below | `window.*`, runs with the real macOS on hidden displays |
-| 7 Launcher and updater | done, gaps below | `launcher.launcher`, Nix package and AppImage built and opened |
+| 7 Launcher and updater | done, gaps below | `launcher.launcher`, Nix package and AppImage built and opened; macOS launched twice with the Nix package's button |
 
 Changed from the plan: D5 (trying x86Sim's own macOS) was dropped. The graphics parts are pinned to those of x86Sim
 0.23.0, because newer ones left pieces of old pictures on the screen. macOS's screen has the size of the computer's.
 
+The menu bar stayed away when macOS showed the desktop before its picture had loaded, which loginwindow does after 15 s.
+iCore has it wait up to 4 minutes (`lengthen_desktop_waits` in `icore/loader.cpp`), for this build of macOS only.
+
 **Known faults**
 
-- The menu bar sometimes stays away after login, mostly when memory is short or macOS opens programs of the last session.
-  Cause not found. Restarting macOS helps.
 - macOS uses 7 to 10 GB. With a browser and other programs open, 16 GB runs out and all becomes slow. Russet warns below
   7 GB free, and limits macOS to 70% of the memory.
 - `icore.upstream-host-tests` does not pass: `bluetoothtest` fails an assertion and two of upstream's tests do not link.

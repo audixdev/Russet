@@ -85,7 +85,9 @@ laptop, in `~/.config/russet`.
 
 ## 3. Use it
 
-Choose **Launch macOS**. The first start takes a minute or more. Log in as **Darwin** with the password `darwin`.
+Choose **Launch macOS**. The first start takes about two minutes, partly with a black
+screen. Log in as **Darwin** with the password `darwin`. The first login takes up to two minutes more; from a slow drive,
+both take longer. Later starts are much faster.
 
 | To do this | Do this |
 | --- | --- |
@@ -131,6 +133,5 @@ Russet deletes only folders it made itself. Then remove Russet: take it out of y
 | Not enough free space | Free some, or choose another drive for one of the two folders |
 | The drive "cannot hold macOS's files" | It is exFAT, FAT or NTFS. Formatting it as ext4 **erases it**: copy your files off first |
 | macOS hangs | Ctrl+Alt+G, then close the window. If it does not end in 20 seconds, Russet ends it |
-| The menu bar is missing after login | A known fault, likelier when memory is short. Restart macOS |
 | The picture is wrong or slow | Choose the other graphics card in Settings |
 | Anything else | The logs are in `machines/default/logs` in the folder for macOS |

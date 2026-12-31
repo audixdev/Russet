@@ -1527,6 +1527,43 @@ static void flush_word(uint32_t* word) {
   __builtin___clear_cache(reinterpret_cast<char*>(word), reinterpret_cast<char*>(word + 1));
 }
 
+// Russet: two of loginwindow's waits for the desktop are too short for a slow drive or a busy
+// computer; a Mac is always done by then.
+//  - The desktop is shown once its picture has loaded, or after 15 s without one
+//    (-[LoginTransition beginDockDesktopReadyMonitoring]). Shown too early it stays without its
+//    menu bar: WindowManager gets the login's notification before it is ready for it, and
+//    leaves the bar hidden.
+//  - 5 s after the Dock and the Finder were launched the session counts as "Desktop showing",
+//    unless the desktop said so earlier (-[ApplicationManager checkDesktopReadyRegistrationStatus:]).
+//    A WindowManager that starts after that never says the picture is there, and then all of the
+//    first wait passes.
+// So this process's copy of the code waits up to 4 minutes for each: a new user's first login takes
+// about one from a fast drive. Both waits end as soon as the desktop is ready. No instruction holds
+// such a number, so it goes into the empty space between the load commands and the code. Only for
+// the loginwindow known (macOS 26C91's), and only where every word is the expected one.
+static void lengthen_desktop_waits(const uint8_t* uuid, uint64_t text, uint64_t size) {
+  static const uint8_t kKnown[16] = {0xe0, 0x0f, 0x84, 0xcd, 0xc3, 0x08, 0x33, 0x09,
+                                     0xb8, 0x92, 0x9c, 0x89, 0x79, 0x18, 0xc5, 0x99};
+  static const struct { uint64_t at; uint32_t insn; } kSites[] = {
+      {0x178c0, 0x1E65D000},  // fmov d0, #15.0
+      {0x195a8, 0x1E629000},  // fmov d0, #5.0
+  };
+  constexpr uint64_t kNumber = 0x6100;  // the code starts at 0x6110
+  if (memcmp(uuid, kKnown, sizeof kKnown) != 0 || size < 0x20000) return;
+  if (rd<uint64_t>(reinterpret_cast<const uint8_t*>(text + kNumber)) != 0) return;
+  for (const auto& site : kSites)
+    if (*reinterpret_cast<const uint32_t*>(text + site.at) != site.insn) return;
+  const double seconds = 240;
+  memcpy(reinterpret_cast<void*>(text + kNumber), &seconds, sizeof seconds);
+  for (const auto& site : kSites) {
+    auto* insn = reinterpret_cast<uint32_t*>(text + site.at);
+    const int64_t words = (static_cast<int64_t>(kNumber) - static_cast<int64_t>(site.at)) / 4;
+    *insn = 0x5C000000u | (static_cast<uint32_t>(words) & 0x7FFFFu) << 5;  // ldr d0, kNumber
+    flush_word(insn);
+  }
+  logf("ikernel: loginwindow waits up to %.0f s for the desktop", seconds);
+}
+
 static int map_macho(const char* guest_path, uint32_t filetype, Image* out) {
   *out = Image{};
   char host[path::kMax], canonical[path::kMax];
@@ -1695,6 +1732,7 @@ static int map_macho(const char* guest_path, uint32_t filetype, Image* out) {
               }
             } else {
               rewrite_tpidrro(vmaddr, filesize);
+              if (filetype == 2 && !fileoff) lengthen_desktop_waits(out->uuid, vmaddr, filesize);
             }
             // write_code restores permissions a whole guest page at a time.
             // A short segment can end on a 4 KiB host boundary inside one.

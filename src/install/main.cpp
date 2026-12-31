@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
     std::printf("macOS %s (%s)\n", firmware.version.c_str(), firmware.build.c_str());
     for (const auto& need : installer.space_needed())
       std::printf("%s: %.0f GB needed, %.0f GB free\n", need.folder.c_str(), gb(need.needed), gb(need.free));
-    if (!options.ipsw) std::printf("%.1f GB to download from Apple\n", gb(firmware.download_size()));
+    if (!options.ipsw) std::printf("%.1f GB from Apple, less what is already in the download folder\n", gb(firmware.download_size()));
     if (!agreed("Install?", yes)) return 1;
 
     pthread_sigmask(SIG_BLOCK, &signals, nullptr);

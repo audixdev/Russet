@@ -218,7 +218,7 @@ QWidget* Launcher::install_page() {
   auto* data = chooser(data_folder_, "Where macOS goes", false);
   data_folder_->setObjectName("data-folder");
   form->addRow("macOS and its data", data);
-  form->addRow("Apple's files", download_ = new QRadioButton(QString("Download them from Apple (%1)").arg(gb(f.download_size()))));
+  form->addRow("Apple's files", download_ = new QRadioButton(QString("Download them from Apple (%1, less what is already there)").arg(gb(f.download_size()))));
   auto* firmware = chooser(firmware_folder_, "Where the download goes", false);
   firmware_folder_->setObjectName("firmware-folder");
   form->addRow("Download to", firmware);

@@ -25,6 +25,9 @@ check "macOS starts, and its shell answers" up
 check "it is the installed one" test "$(mac 'sw_vers -buildVersion')" = "$(basename "$RUSSET_TEST_SYSTEM" | sed 's/.*_//')"
 check "launchd is process 1" test "$(mac 'ps -o comm= -p 1')" = /sbin/launchd
 check "it is the administrator's" test "$(mac 'id -u')" = 0
+# loginwindow starts after the shell. Without this, a slow start leaves the desktop without its menu bar.
+waits() { for _ in $(seq 60); do grep -aq "loginwindow waits up to 240 s" "$machine/logs/macos.log" && return; sleep 0.5; done; return 1; }
+check "loginwindow waits for the desktop" waits
 mac 'exit 7'; check "exit codes come through" test $? = 7
 word=$RANDOM$RANDOM
 mac "echo $word > /Users/Shared/word; sync"
