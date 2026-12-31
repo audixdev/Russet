@@ -1,0 +1,115 @@
+# Builds the AppImage and puts it in a draft release, for you to check and publish.
+#
+# Runs when a tag such as v0.1.2 is pushed, or by hand (Actions > Update > Run workflow) for the version in
+# CMakeLists.txt. By hand there is no tag yet: publishing the draft makes it. Running it again for a version that is
+# still a draft replaces the draft's AppImage and text; a published release is never changed.
+name: Update
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  appimage:
+    name: Build the AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/^project\(russet VERSION ([0-9]+\.[0-9]+\.[0-9]+) .*/\1/p' CMakeLists.txt)
+          [ -n "$version" ] || { echo "::error::CMakeLists.txt has no version"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but CMakeLists.txt says $version. Change one of them."
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" --silent 2>/dev/null; then
+            echo "::error::v$version is published already. Raise the version in CMakeLists.txt."
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha 2>/dev/null) || tagged=
+            if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
+              echo "::error::The tag v$version is on another commit. Run this workflow for that tag, or raise the version."
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Make room
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          image=$(tools/nix-build.sh appimage --print-build-logs)
+          mkdir dist
+          install -m755 "$image" "dist/Russet-$VERSION-x86_64.AppImage"
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appimage
+          path: dist/*.AppImage
+          compression-level: 0 # it is compressed already
+          retention-days: 3
+          if-no-files-found: error
+
+  draft:
+    name: Make the draft release
+    needs: appimage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # the release
+      pull-requests: read # its list of pull requests
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.appimage.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: appimage
+          path: dist
+      # Here, as this computer has no Nix whose files could stand in for one the AppImage lacks
+      - name: Check that the AppImage opens
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          chmod +x dist/*.AppImage
+          image=$(realpath dist/*.AppImage)
+          cd "$RUNNER_TEMP"
+          "$image" --appimage-extract > /dev/null # needs no FUSE
+          code=0
+          QT_QPA_PLATFORM=offscreen timeout 20 squashfs-root/AppRun || code=$?
+          [ "$code" = 124 ] || { echo "::error::Russet ended by itself (exit code $code)"; exit 1; }
+      - name: Write the release text
+        run: tools/release-notes.sh "$TAG" "$GITHUB_SHA" | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Make or replace the draft
+        run: |
+          draft=$(gh release list --limit 100 --json tagName,isDraft --jq "any(.[]; .isDraft and .tagName == \"$TAG\")")
+          if [ "$draft" = true ]; then
+            gh release edit "$TAG" --draft --target "$GITHUB_SHA" --title "Russet $TAG" --notes-file notes.md
+            gh release upload "$TAG" dist/*.AppImage --clobber
+          else
+            gh release create "$TAG" dist/*.AppImage --draft --target "$GITHUB_SHA" --title "Russet $TAG" --notes-file notes.md
+          fi
+          echo "The draft is at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" >> "$GITHUB_STEP_SUMMARY"

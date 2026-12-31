@@ -20,6 +20,7 @@
 #include <functional>
 #include <iterator>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 
@@ -192,6 +193,20 @@ void prepare(const BootOptions& o, const fs::path& root, int log) {
   run_fwprep(o, "job", root, log);
 }
 
+// Whether a program accepts connections at the socket. Its file is there earlier: gpu-host makes it before it has a
+// graphics device.
+bool listening(const fs::path& socket) {
+  std::ifstream sockets("/proc/net/unix");
+  for (std::string line; std::getline(sockets, line);) {
+    std::istringstream words(line);
+    std::string number, references, protocol, flags, type, state, inode, path;
+    words >> number >> references >> protocol >> flags >> type >> state >> inode >> std::ws;
+    std::getline(words, path);
+    if (path == socket.string() && std::strtoul(flags.c_str(), nullptr, 16) & 0x10000 /* SO_ACCEPTCON */) return true;
+  }
+  return false;
+}
+
 pid_t start_gpu_host(const BootOptions& o, const RunFiles& run, const fs::path& logs) {
   const fs::path home = gpu_cache(o);
   fs::create_directories(home / "tmp");
@@ -205,11 +220,12 @@ pid_t start_gpu_host(const BootOptions& o, const RunFiles& run, const fs::path& 
   const int log = open_log(logs / "gpu-host.log");
   const pid_t child = start_helper({o.gpu_host, "-v", run.gpu()}, env, log);
   close(log);
-  for (int i = 0; !fs::exists(run.gpu()); ++i) {
+  for (int i = 0; !listening(run.gpu()); ++i) {
     int status;
-    if (waitpid(child, &status, WNOHANG) == child || i == 200) {
-      kill(child, SIGKILL);
-      throw std::runtime_error("the graphics program did not start; see " + (logs / "gpu-host.log").string());
+    const bool ended = waitpid(child, &status, WNOHANG) == child;
+    if (ended || i == 600) {
+      if (!ended) kill(child, SIGKILL);
+      throw std::runtime_error("macOS cannot use this computer's graphics; see " + (logs / "gpu-host.log").string());
     }
     std::this_thread::sleep_for(100ms);
   }

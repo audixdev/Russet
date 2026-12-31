@@ -88,23 +88,7 @@
           ;
         source = ./.;
       };
-    in
-    {
-      packages.${system} = {
-        inherit
-          fwprep
-          gpu
-          guest-tools
-          russet
-          ;
-        default = russet;
-        appimage = pkgs.callPackage ./nix/appimage.nix {
-          inherit russet;
-          source = ./.;
-        };
-      };
-
-      devShells.${system}.default = pkgs.mkShell.override { stdenv = llvm.stdenv; } {
+      shell = more: pkgs.mkShell.override { stdenv = llvm.stdenv; } ({
         packages = [
           pkgs.cmake
           pkgs.ninja
@@ -132,11 +116,31 @@
         RUSSET_IDROID = "${idroid}";
         RUSSET_FWPREP = "${fwprep}/bin/fwprep";
         RUSSET_GUEST_TOOLS = "${guest-tools}";
-        RUSSET_GPU_HOST = "${gpu}/bin/gpu-host";
         RUSSET_ARM64_CC = "${arm64.stdenv.cc}/bin/${arm64.stdenv.cc.targetPrefix}cc";
         shellHook = ''
           export RUSSET_DEV_SHELL=1
         '';
+      } // more);
+    in
+    {
+      packages.${system} = {
+        inherit
+          fwprep
+          gpu
+          guest-tools
+          russet
+          ;
+        default = russet;
+        appimage = pkgs.callPackage ./nix/appimage.nix {
+          inherit russet;
+          source = ./.;
+        };
+      };
+
+      devShells.${system} = {
+        # Builds and tests Russet; tools/dev.sh's also has the graphics parts, which take long to build
+        ci = shell { };
+        default = shell { RUSSET_GPU_HOST = "${gpu}/bin/gpu-host"; };
       };
 
       formatter.${system} = pkgs.nixfmt;

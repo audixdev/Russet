@@ -11,7 +11,7 @@
   cmake,
   python3,
   git,
-  autoPatchelfHook,
+  patchelf,
   sdl3,
   vulkan-loader,
   vulkan-headers,
@@ -112,14 +112,11 @@ stdenv.mkDerivation {
   pname = "russet-gpu";
   inherit (library) version;
   dontUnpack = true;
-  nativeBuildInputs = [ autoPatchelfHook ];
+  nativeBuildInputs = [ patchelf ];
   buildInputs = [
-    library
     stdenv.cc.cc.lib
     vulkan-headers
   ];
-  # Loaded by name at run time
-  runtimeDependencies = [ vulkan-loader ];
   buildPhase = ''
     mkdir -p inc/android inc/media
     for h in android/data_space.h android/hardware_buffer.h android/native_window.h media/NdkImageReader.h; do
@@ -134,8 +131,19 @@ stdenv.mkDerivation {
   installPhase = ''
     install -D gpu-host $out/bin/gpu-host
     ln -s ${library}/bin/reims-vgpu-compile $out/bin/
-    ln -s ${library}/lib $out/lib
+    install -D ${library}/lib/libreims_vgpu.so -t $out/lib
     ln -s ${library}/share $out/share
+  '';
+  # The Vulkan loader is loaded by name at run time, by libreims_vgpu.so: only that file's own path counts for it. So the
+  # library is copied here and gets it. After the fixup, which removes paths no needed library is in.
+  postFixup = ''
+    patchelf --add-rpath ${vulkan-loader}/lib $out/lib/libreims_vgpu.so
+    patchelf --set-rpath $out/lib:$(patchelf --print-rpath $out/bin/gpu-host) $out/bin/gpu-host
+  '';
+  doInstallCheck = true;
+  installCheckPhase = ''
+    patchelf --print-rpath $out/lib/libreims_vgpu.so | grep -q ${vulkan-loader}/lib || { echo "no Vulkan loader"; exit 1; }
+    patchelf --print-rpath $out/bin/gpu-host | grep -q $out/lib || { echo "gpu-host would load another library"; exit 1; }
   '';
   passthru = { inherit library src; };
   meta.mainProgram = "gpu-host";
