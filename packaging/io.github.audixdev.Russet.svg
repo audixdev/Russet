@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- SPDX-License-Identifier: GPL-3.0-or-later. A russet potato. -->
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8703a"/><stop offset="1" stop-color="#80381c"/></linearGradient></defs>
-  <path d="M60 70C90 25 160 22 200 60s42 100 8 138-108 44-150 14S28 118 60 70z" fill="url(#g)"/>
-  <g fill="none" stroke="#5c2612" stroke-width="7" stroke-linecap="round"><path d="M92 92q10-9 22 0M160 78q9-8 20 1M74 150q10-9 21 0M138 134q11-9 23 0M182 156q9-8 19 0M118 192q10-9 22 0"/></g>
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later. A russet apple on a chip. -->
+  <path d="M84 14V242M14 84H242M128 14V242M14 128H242M172 14V242M14 172H242" stroke="#e08a55" stroke-width="18" stroke-linecap="round"/>
+  <rect x="39" y="39" width="178" height="178" rx="32" fill="#2a303e" stroke="#e08a55" stroke-width="10"/>
+  <g transform="translate(51 47) scale(.6)">
+    <path fill="#e8763a" d="M128 84C108 62 40 58 36 128C33 186 72 232 100 232C114 232 118 226 128 226S142 232 156 232C184 232 223 186 220 128C216 58 148 62 128 84z"/>
+    <path d="M128 88C127 62 133 46 144 28" fill="none" stroke="#f1c9a8" stroke-width="14" stroke-linecap="round"/>
+    <path fill="#8cc276" d="M134 62C146 32 186 26 212 40C196 68 162 80 134 62z"/>
+  </g>
 </svg>
