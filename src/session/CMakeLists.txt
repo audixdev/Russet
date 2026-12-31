@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 find_package(Threads REQUIRED)
-add_library(russet-links STATIC links.cpp)
+add_library(russet-links STATIC links.cpp starting.cpp)
 target_link_libraries(russet-links PUBLIC russet-installer Threads::Threads)
 target_compile_options(russet-links PRIVATE -Wall -Wextra)
 

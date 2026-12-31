@@ -22,6 +22,11 @@ target_include_directories(capture-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(capture-test PRIVATE russet-capture)
 add_test(NAME window.capture COMMAND capture-test)
 
+add_executable(starting-test session/starting_test.cpp)
+target_include_directories(starting-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(starting-test PRIVATE russet-links)
+add_test(NAME session.starting COMMAND starting-test)
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_library(RUSSET_X11 X11)
 if(RUSSET_X11)

@@ -30,6 +30,7 @@ struct RunFiles {
   std::filesystem::path battery() const { return folder / "battery"; }
   std::filesystem::path gpu() const { return folder / "gpu"; }
   std::filesystem::path shell() const { return folder / "shell"; }
+  std::filesystem::path starting() const { return folder / "starting"; }  // session/starting.hpp
 };
 
 // Starts this program anew in a systemd scope of the user's that holds macOS to `megabytes` of memory (0: all but a

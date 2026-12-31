@@ -32,10 +32,10 @@ def until(condition, seconds=5):
 
 
 class Mac:
-    """The other end of the panel link: 1280x800, one grey frame."""
+    """The other end of the panel link: 1280x800, a black frame and then a grey one."""
 
     def __init__(self):
-        self.input, self.frozen, self.link = [], False, None
+        self.input, self.frozen, self.link, self.light = [], False, None, threading.Event()
         self.server = socket.socket(socket.AF_UNIX)
         self.server.bind(run + "/panel")
         self.server.listen()
@@ -45,16 +45,9 @@ class Mac:
         self.link, _ = self.server.accept()
         self.link.sendall(struct.pack("<4s3I", b"IDFN", 1280, 800, 0))
         until(lambda: os.path.exists(run + "/frames"))
-        with open(run + "/frames", "r+b") as f:
-            f.seek(4096)
-            f.write(b"\x80\x80\x80\xff" * 1280 * 800)
-            f.seek(64)
-            f.write(struct.pack("<Q", 1))
-            f.seek(40)
-            f.write(struct.pack("<I", 0))
-            f.seek(32)
-            f.write(struct.pack("<Q", 1))
-        self.link.sendall(struct.pack("<4s3I", b"IDPW", 1, 0, 0))
+        self.draw(b"\x00\x00\x00\xff", 1)
+        self.light.wait(20)
+        self.draw(b"\x80\x80\x80\xff", 2)
         while True:
             if self.frozen or not select.select([self.link], [], [], 0.05)[0]:
                 time.sleep(0.01)
@@ -69,6 +62,18 @@ class Mac:
             elif kind == b"IDPT":
                 buttons, _, x, y = struct.unpack_from("<2I2f", record, 4)
                 self.input.append(("pointer", buttons, round(x, 2), round(y, 2)))
+
+    def draw(self, pixel, number):
+        with open(run + "/frames", "r+b") as f:
+            f.seek(4096)
+            f.write(pixel * 1280 * 800)
+            f.seek(64)
+            f.write(struct.pack("<Q", number))
+            f.seek(40)
+            f.write(struct.pack("<I", 0))
+            f.seek(32)
+            f.write(struct.pack("<Q", number))
+        self.link.sendall(struct.pack("<4s3I", b"IDPW", 1, 0, 0))
 
     def keys(self):
         return [(u, d) for kind, *rest in self.input if kind == "key" for _, u, d in [rest]]
@@ -129,6 +134,9 @@ def do(*words):
     subprocess.run(["xdotool", *words], env=env, check=True)
 
 
+starting = run + "/starting"
+with open(starting, "w") as f:
+    f.write(f"{int(time.clock_gettime(time.CLOCK_BOOTTIME)) - 100} Preparing macOS's files\n")
 mac = Mac()
 app = subprocess.Popen([window, "--machine", folder, "--release-key", "Ctrl+Alt+G"], env=env, stdout=subprocess.PIPE, text=True)
 threading.Thread(target=listen, daemon=True).start()
@@ -137,6 +145,10 @@ try:
     do("windowfocus", "--sync", found)
     check("the window takes the keyboard as it opens", until(lambda: not free()))
     until(lambda: mac.link is not None)
+    time.sleep(1)
+    check("a black screen is still the start", os.path.exists(starting))
+    mac.light.set()
+    check("a picture ends it", until(lambda: not os.path.exists(starting)))
     time.sleep(0.5)
     do("key", "a")
     check("macOS gets the keys", until(lambda: mac.keys() == [(4, 1), (4, 0)]))

@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "session/links.hpp"
+#include "session/starting.hpp"
 #include "version.h"
 #include "window/capture.hpp"
 #include "window/panel.hpp"
@@ -213,6 +214,7 @@ class Window {
         if (connected_) seen_ = true;
         redraw_ = true;
       }
+      follow_start();
       draw();
     }
   }
@@ -312,6 +314,35 @@ class Window {
     if (area_.w > 0 && area_.h > 0) capture_.move((px - area_.x) / area_.w, (py - area_.y) / area_.h);
   }
 
+  // Reads what russet-session writes until macOS shows something. A restart writes it anew.
+  void follow_start() {
+    if (lit_ && picture_ && connected_) return;
+    const auto now = read_starting(starting_file());
+    if (now && (!starting_ || now->since != starting_->since)) {
+      lit_ = false;
+      if (picture_) SDL_DestroyTexture(picture_);  // the last one before the restart
+      picture_ = nullptr;
+    }
+    if (now != starting_) redraw_ = true;
+    starting_ = now;
+    if (!starting_) return;
+    if (const uint64_t s = seconds_now(); s != second_) {
+      second_ = s;
+      redraw_ = true;
+    }
+  }
+
+  fs::path starting_file() const { return options_.machine / "run" / "starting"; }
+
+  // macOS's screen is on, and black, for a good part of its start.
+  void look_for_light(const uint32_t* pixels, size_t count) {
+    if (lit_ || !starting_ || std::all_of(pixels, pixels + count, [](uint32_t p) { return (p & 0xffffff) == 0; })) return;
+    lit_ = true;
+    starting_.reset();
+    std::error_code ignored;
+    fs::remove(starting_file(), ignored);
+  }
+
   bool take_picture(const uint32_t* pixels, uint32_t width, uint32_t height) {
     const int w = static_cast<int>(width), h = static_cast<int>(height);
     if (!picture_ || picture_->w != w || picture_->h != h) {
@@ -319,7 +350,9 @@ class Window {
       picture_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
       if (!picture_) return false;
     }
-    return SDL_UpdateTexture(picture_, nullptr, pixels, w * 4);
+    if (!SDL_UpdateTexture(picture_, nullptr, pixels, w * 4)) return false;
+    look_for_light(pixels, size_t{width} * height);
+    return true;
   }
 
   void draw() {
@@ -355,6 +388,10 @@ class Window {
     if (asking_ == Asking::Close) text(w, h, 0.5f, {"Shut macOS down and close Russet?", "Enter: shut down    Esc: go on"});
     else if (asking_ == Asking::Kill) text(w, h, 0.5f, {"macOS is still shutting down. End it now? Unsaved work is lost.", "Enter: end it now    Esc: wait"});
     else if (closing_) text(w, h, 0.5f, {"macOS is shutting down..."});
+    else if (starting_)
+      text(w, h, 0.5f, {connected_ ? "Starting the desktop" : starting_->step,
+                        clock_text(seconds_now() - std::min(seconds_now(), starting_->since)),
+                        options_.release + " gives your keyboard and mouse back"});
     else if (!shown) text(w, h, 0.5f, {seen_ ? "Waiting for macOS..." : "macOS is starting...", options_.release + " gives your keyboard and mouse back"});
     else if (!capture_.captured()) text(w, h, 0.04f, {"Keyboard and mouse are yours. Click to give them to macOS, " + options_.release + " to get them back."});
     SDL_RenderPresent(renderer_);
@@ -395,6 +432,9 @@ class Window {
   std::unique_ptr<Sound> sound_;
   Capture capture_;
   Asking asking_ = Asking::No;
+  std::optional<Starting> starting_;  // while macOS starts and shows nothing yet
+  uint64_t second_ = 0;
+  bool lit_ = false;  // macOS has shown something since it started
   bool redraw_ = true, connected_ = false, seen_ = false, used_ = false, closing_ = false;
 };
 

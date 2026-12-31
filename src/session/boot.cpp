@@ -27,6 +27,7 @@
 #include "install/files.hpp"
 #include "session/links.hpp"
 #include "session/namespace.hpp"
+#include "session/starting.hpp"
 
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
@@ -389,6 +390,12 @@ int boot(const BootOptions& given) {
   act.sa_handler = on_stop;
   for (const int n : {SIGTERM, SIGINT, SIGHUP}) sigaction(n, &act, nullptr);
 
+  Starting starting{seconds_now(), ""};
+  const auto step = [&](const char* what) {
+    starting.step = what;
+    write_starting(run.starting(), starting);
+  };
+  step("Preparing macOS's files");
   WindowProcess window;
   if (!o.window.empty()) window.start(o, logs);
 
@@ -409,6 +416,7 @@ int boot(const BootOptions& given) {
   // Less memory lost to fragments: some 300 MB over all of macOS's processes
   setenv("GLIBC_TUNABLES", "glibc.malloc.arena_max=2:glibc.malloc.trim_threshold=131072:glibc.malloc.mmap_threshold=131072", 0);
 
+  if (!o.gpu_host.empty()) step("Starting the graphics");
   const pid_t gpu = o.gpu_host.empty() ? 0 : start_gpu_host(o, run, logs);
   std::atomic<bool> alive = true;
   std::vector<std::thread> links;
@@ -423,6 +431,7 @@ int boot(const BootOptions& given) {
   int signals = 0;
   auto until = std::chrono::steady_clock::time_point::max();
   while (!closing) {
+    step("Starting macOS");
     const int null = open("/dev/null", O_RDONLY | O_CLOEXEC);
     const int out = open_log(logs / "macos.log");
     const pid_t child = start_in_namespace(args, o.machine, {null, out, out}, true);
@@ -465,6 +474,7 @@ int boot(const BootOptions& given) {
     const int code = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
     if (word.starts_with("restart") || (word.empty() && code == 'R')) {
       std::fprintf(stderr, "russet-session: macOS %s\n", closing ? "shut down" : "restarts");
+      starting.since = seconds_now();
       continue;
     }
     if (word.starts_with("halt") || code == 'H') {
