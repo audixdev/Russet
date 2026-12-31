@@ -56,7 +56,10 @@ environment.systemPackages = [ inputs.russet.packages.x86_64-linux.default ];
 Download it from [Releases](https://github.com/audixdev/Russet/releases), or [build it](#packages). Then make it executable
 and start it.
 
-It updates itself from its Updates screen, only when you say so, and keeps the version before.
+**Add to app menu** puts it among your apps, with its icon.
+
+It updates itself from its Updates screen, only when you say so, and keeps the version before. There you can also have it
+look for a new version each time it opens.
 
 ## Use
 
@@ -114,7 +117,7 @@ tools/nix-build.sh appimage
 ### Release
 
 1. Raise the version in the `project(russet VERSION ...)` line of `CMakeLists.txt`, and commit and push it.
-2. Push a tag with that version, such as `v0.1.2`, or run the **Update** workflow by hand from the Actions tab.
+2. Push a tag with that version, such as `v0.1.3`, or run the **Update** workflow by hand from the Actions tab.
 3. The workflow builds the AppImage and makes a draft release with the pull requests and commits since the last one.
    Check it under Releases, and publish it. Russet's Updates screen finds a release only once it is published.
 

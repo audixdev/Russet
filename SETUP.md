@@ -35,7 +35,8 @@ The last line it prints is a folder; start `bin/russet` in it.
 
 ### AppImage
 
-Make the file executable and open it. To build it yourself: `tools/nix-build.sh appimage`.
+Make the file executable and open it. **Add to app menu** puts Russet among your apps, with its icon; Settings takes it out
+again. If you move the file, add it again. To build it yourself: `tools/nix-build.sh appimage`.
 
 On NixOS with `programs.appimage.binfmt`, NixOS unpacks every AppImage into `~/.cache/appimage-run` first: some 2.3 GB
 on the drive with your home folder, once for each version. The Nix package has no such copy.
@@ -81,13 +82,14 @@ laptop, in `~/.config/russet`.
 - **Connect it before you open Russet.** If it is missing, Russet says so and offers **Look again**. Nothing is lost.
 - **Shut macOS down before you unplug it.** Pulling it out while macOS runs can damage the files in macOS.
 - **Keep its path the same.** If the drive appears somewhere else, see "Move macOS" below.
-- Use a USB 3 port. macOS reads its programs from this drive all the time.
+- **Use a USB 3 port and cable.** macOS reads its programs from this drive all the time. Russet says so when the drive
+  is on a USB 2 connection.
 
 ## 3. Use it
 
-Choose **Launch macOS**. The first start takes about two minutes, partly with a black
-screen. Log in as **Darwin** with the password `darwin`. The first login takes up to two minutes more; from a slow drive,
-both take longer. Later starts are much faster.
+Choose **Launch macOS**. The first start takes about two minutes; the screen shows the step it is at and the
+time so far. Log in as **Darwin** with the password `darwin`. The first login takes up to two minutes more; from a slow
+drive, both take longer. Later starts are much faster.
 
 | To do this | Do this |
 | --- | --- |
@@ -134,4 +136,4 @@ Russet deletes only folders it made itself. Then remove Russet: take it out of y
 | The drive "cannot hold macOS's files" | It is exFAT, FAT or NTFS. Formatting it as ext4 **erases it**: copy your files off first |
 | macOS hangs | Ctrl+Alt+G, then close the window. If it does not end in 20 seconds, Russet ends it |
 | The picture is wrong or slow | Choose the other graphics card in Settings |
-| Anything else | The logs are in `machines/default/logs` in the folder for macOS |
+| Anything else | **Open logs** and **Copy report** in the error window. The logs are in `machines/default/logs` in the folder for macOS |

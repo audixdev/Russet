@@ -1,6 +1,6 @@
 # Builds the AppImage and puts it in a draft release, for you to check and publish.
 #
-# Runs when a tag such as v0.1.2 is pushed, or by hand (Actions > Update > Run workflow) for the version in
+# Runs when a tag such as v0.1.3 is pushed, or by hand (Actions > Update > Run workflow) for the version in
 # CMakeLists.txt. By hand there is no tag yet: publishing the draft makes it. Running it again for a version that is
 # still a draft replaces the draft's AppImage and text; a published release is never changed.
 name: Update
