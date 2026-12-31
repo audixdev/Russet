@@ -26,6 +26,9 @@
 
 #include "install/error.hpp"
 #include "install/files.hpp"
+#include "launcher/appmenu.hpp"
+#include "launcher/drive.hpp"
+#include "launcher/report.hpp"
 #include "version.h"
 
 namespace russet {
@@ -54,6 +57,8 @@ bool hidden(const QString& path) {
 }
 
 std::filesystem::path path(const QString& s) { return QFile::encodeName(s).toStdString(); }
+
+QString text_of(const Version& v) { return QString("%1.%2.%3").arg(v.major).arg(v.minor).arg(v.patch); }
 
 constexpr const char* kMark = ":/packaging/io.github.audixdev.Russet.svg";
 
@@ -94,6 +99,7 @@ Launcher::Launcher() {
   connect(&install_, &InstallJob::progress, this, &Launcher::install_progress);
   connect(&install_, &InstallJob::done, this, &Launcher::install_done);
   show_home();
+  if (settings_.check_updates && !appimage_.isEmpty()) start_check();
 }
 
 QVBoxLayout* Launcher::page(QWidget* w, const QString& title) {
@@ -151,8 +157,13 @@ QWidget* Launcher::home_page() {
   launch_->setFont(f);
   all->addWidget(launch_);
   auto* row = new QHBoxLayout;
-  for (auto* b : {button("Updates", this, [this] { show_updates(); }), button("Settings", this, [this] { show_settings(); })}) {
-    b->setObjectName(b->text().toLower());
+  updates_button_ = button("Updates", this, [this] { show_updates(); });
+  updates_button_->setObjectName("updates");
+  auto* settings = button("Settings", this, [this] { show_settings(); });
+  settings->setObjectName("settings");
+  menu_add_ = button("Add to app menu", this, [this] { change_app_menu(true); });
+  menu_add_->setObjectName("app-menu");
+  for (auto* b : {updates_button_, settings, menu_add_}) {
     b->setMinimumHeight(40);
     row->addWidget(b);
   }
@@ -180,7 +191,10 @@ void Launcher::show_home() {
   mac_version_->setText(there ? mac : away ? "macOS is not here now" : "macOS is not installed");
   launch_->setText(there ? "Launch macOS" : away ? "Look again" : "Install macOS...");
   launch_->setDefault(true);
-  home_note_->setText(there ? settings_.release_key + " gives your keyboard and mouse back while macOS runs."
+  const QString slow = there ? slow_drive(settings_.data_folder) : "";
+  updates_button_->setText(release_ ? "Update to " + text_of(release_->version) + "..." : "Updates");
+  refresh_app_menu();
+  home_note_->setText(there ? (slow.isEmpty() ? "" : slow + "\n\n") + settings_.release_key + " gives your keyboard and mouse back while macOS runs."
                     : away ? settings_.installed_in + " is not there. If it is on an external drive, connect the drive and open this again."
                            : "");
   pages_->setCurrentWidget(home_);
@@ -209,7 +223,9 @@ void Launcher::mac_ended(const QString& problem) {
   }
   show_home();
   show();
-  if (!problem.isEmpty()) QMessageBox::warning(this, "Russet", "macOS did not run as it should.\n\n" + problem);
+  if (problem.isEmpty()) return;
+  const std::unique_ptr<QDialog> d(problem_window(this, settings_, problem));
+  d->exec();
 }
 
 void Launcher::closeEvent(QCloseEvent* e) {
@@ -345,6 +361,7 @@ void Launcher::refresh_space() {
       ok = false;
       lines << QString::fromUtf8(e.what());
     }
+    if (const QString slow = slow_drive(data); !slow.isEmpty()) lines << slow;
     if (!hidden(data)) lines << "Your desktop's file search may index macOS's many files there, which slows the computer down. It leaves folders alone whose names start with a dot.";
   }
   space_->setText(lines.join('\n'));
@@ -408,6 +425,13 @@ QWidget* Launcher::updates_page() {
   scroll->setFrameShape(QFrame::NoFrame);
   all->addWidget(scroll, 1);
   all->addWidget(update_bar_ = new QProgressBar);
+  all->addWidget(update_always_ = new QCheckBox("Look for a new version when Russet opens"));
+  update_always_->setObjectName("update-always");
+  update_always_->setToolTip("Asks GitHub. Nothing is downloaded or installed before you say so.");
+  connect(update_always_, &QCheckBox::clicked, this, [this](bool on) {
+    settings_.check_updates = on;
+    settings_.save();
+  });
   auto* row = new QHBoxLayout;
   row->addWidget(update_back_ = button("Go back to the version before", this, [this] {
     if (QMessageBox::question(this, "Russet", "Put the version before this one back?") != QMessageBox::Yes) return;
@@ -418,9 +442,9 @@ QWidget* Launcher::updates_page() {
   row->addWidget(update_cancel_ = button("Cancel", this, [this] { updater_.cancel(); }));
   row->addWidget(update_install_ = button("Update", this, [this] {
     if (!release_) return;
-    const auto v = release_->version;
-    if (QMessageBox::question(this, "Russet", QString("Download Russet %1.%2.%3 (%4) and put it in place of this version?").arg(v.major).arg(v.minor).arg(v.patch).arg(gb(static_cast<quint64>(release_->size)))) != QMessageBox::Yes)
+    if (QMessageBox::question(this, "Russet", QString("Download Russet %1 (%2) and put it in place of this version?").arg(text_of(release_->version), gb(static_cast<quint64>(release_->size)))) != QMessageBox::Yes)
       return;
+    updating_ = true;
     update_install_->hide();
     update_check_->setEnabled(false);
     update_bar_->setRange(0, 0);
@@ -429,15 +453,14 @@ QWidget* Launcher::updates_page() {
     updater_.install(*release_, appimage_);
   }));
   row->addWidget(update_check_ = button("Check for updates", this, [this] {
-    update_status_->setText("Asking GitHub...");
-    update_check_->setEnabled(false);
-    updater_.check();
+    start_check();
   }));
   update_install_->setObjectName("update-install");
   update_check_->setObjectName("update-check");
   all->addLayout(row);
 
   const auto settled = [this](const QString& text) {
+    checking_ = updating_ = false;
     update_status_->setText(text);
     update_check_->setEnabled(true);
     update_bar_->hide();
@@ -446,9 +469,9 @@ QWidget* Launcher::updates_page() {
   };
   connect(&updater_, &Updater::found, this, [this, settled](const Release& r) {
     release_ = r;
-    settled(QString("Russet %1.%2.%3 is there.").arg(r.version.major).arg(r.version.minor).arg(r.version.patch));
-    update_notes_->setText(r.notes);
-    update_install_->show();
+    settled("");
+    show_release();
+    updates_button_->setText("Update to " + text_of(r.version) + "...");
   });
   connect(&updater_, &Updater::up_to_date, this, [settled] { settled("This is the latest version."); });
   connect(&updater_, &Updater::failed, this, settled);
@@ -456,14 +479,34 @@ QWidget* Launcher::updates_page() {
     update_bar_->setRange(0, 1000);
     update_bar_->setValue(static_cast<int>(static_cast<double>(done) / static_cast<double>(total) * 1000));
   });
-  connect(&updater_, &Updater::installed, this, [settled] {
+  connect(&updater_, &Updater::installed, this, [this, settled] {
+    release_.reset();
+    update_notes_->clear();
+    updates_button_->setText("Updates");
     settled("Updated. Close Russet and open it again to use the new version. The one before is kept beside it.");
   });
   if (const QString at = qEnvironmentVariable("RUSSET_UPDATE_URL"); !at.isEmpty()) updater_.address = QUrl(at);
   return w;
 }
 
+void Launcher::start_check() {
+  release_.reset();
+  update_notes_->clear();
+  update_install_->hide();
+  checking_ = true;
+  update_status_->setText("Asking GitHub...");
+  update_check_->setEnabled(false);
+  updater_.check();
+}
+
+void Launcher::show_release() {
+  update_status_->setText("Russet " + text_of(release_->version) + " is there.");
+  update_notes_->setText(release_->notes);
+  update_install_->show();
+}
+
 void Launcher::show_updates() {
+  if (updating_) return pages_->setCurrentWidget(updates_);
   const Installed how = installed_as(QCoreApplication::applicationFilePath(), appimage_);
   update_bar_->hide();
   update_cancel_->hide();
@@ -471,8 +514,12 @@ void Launcher::show_updates() {
   update_notes_->clear();
   update_check_->setVisible(how == Installed::kAppImage);
   update_back_->setVisible(how == Installed::kAppImage && QFile::exists(appimage_ + ".old"));
+  update_always_->setVisible(how == Installed::kAppImage);
+  update_always_->setChecked(settings_.check_updates);
   if (how == Installed::kAppImage) {
-    update_status_->setText("Russet looks for updates only when you ask it to.");
+    if (checking_) update_status_->setText("Asking GitHub...");
+    else if (release_) show_release();
+    else update_status_->setText("Nothing is downloaded or installed before you say so.");
   } else if (how == Installed::kNix) {
     update_status_->setText("Nix installed this Russet, and Nix updates it. In the folder of your flake:");
     update_notes_->setText(
@@ -506,6 +553,10 @@ QWidget* Launcher::settings_page() {
   memory_->setSuffix(" GB");
   memory_->setSpecialValueText("Automatic");
   form->addRow("Folders", folders_ = words());
+  if (!appimage_.isEmpty()) {
+    form->addRow("App menu", menu_change_ = button("", this, [this] { change_app_menu(!in_app_menu(appimage_)); }));
+    menu_change_->setObjectName("app-menu-change");
+  }
   all->addLayout(form);
   all->addStretch(1);
   auto* row = new QHBoxLayout;
@@ -518,6 +569,19 @@ QWidget* Launcher::settings_page() {
   row->addWidget(save);
   all->addLayout(row);
   return w;
+}
+
+void Launcher::refresh_app_menu() {
+  const bool there = appimage_.isEmpty() || in_app_menu(appimage_);
+  menu_add_->setVisible(!there);
+  if (menu_change_) menu_change_->setText(there ? "Remove Russet from it" : "Add Russet to it");
+}
+
+void Launcher::change_app_menu(bool add) {
+  const QString problem = add ? add_to_app_menu(appimage_) : remove_from_app_menu();
+  refresh_app_menu();
+  if (!problem.isEmpty()) QMessageBox::warning(this, "Russet", problem);
+  else if (add) QMessageBox::information(this, "Russet", "Russet is among your apps now. If you move its AppImage, add it again.");
 }
 
 void Launcher::show_settings() {

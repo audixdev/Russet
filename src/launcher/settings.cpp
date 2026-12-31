@@ -29,6 +29,7 @@ Settings Settings::load() {
   s.sound = in.value("sound", true).toBool();
   s.gpu = in.value("gpu").toString();
   s.memory = in.value("memory", 0).toInt();
+  s.check_updates = in.value("check_updates", false).toBool();
   return s;
 }
 
@@ -43,6 +44,7 @@ void Settings::save() const {
   out.setValue("sound", sound);
   out.setValue("gpu", gpu);
   out.setValue("memory", memory);
+  out.setValue("check_updates", check_updates);
 }
 
 bool is_release_key(const QString& text) {

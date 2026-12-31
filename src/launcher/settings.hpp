@@ -15,6 +15,7 @@ struct Settings {
   bool sound = true;
   QString gpu;     // "vendor:device"; empty: automatic
   int memory = 0;  // in MB; 0: automatic
+  bool check_updates = false;  // look for a new version when Russet opens
 
   static Settings load();
   void save() const;

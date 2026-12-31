@@ -60,6 +60,11 @@ class Launcher : public QMainWindow {
   void install_done(const QString& problem, bool cancelled);
   InstallOptions install_options() const;
 
+  void start_check();
+  void show_release();
+  void refresh_app_menu();
+  void change_app_menu(bool add);
+
   void remove();
   void save_settings();
 
@@ -69,12 +74,12 @@ class Launcher : public QMainWindow {
   Updater updater_;
   std::optional<Release> release_;
   const QString appimage_ = qEnvironmentVariable("APPIMAGE");
-  bool closing_ = false;
+  bool closing_ = false, checking_ = false, updating_ = false;
 
   QStackedWidget* pages_;
   QWidget *home_, *install_page_, *updates_, *settings_page_;
   // The menu
-  QPushButton* launch_;
+  QPushButton *launch_, *updates_button_, *menu_add_;
   QLabel *mac_version_, *home_note_, *name_ = nullptr;
   // Installing
   QLineEdit *data_folder_, *firmware_folder_, *ipsw_;
@@ -88,6 +93,7 @@ class Launcher : public QMainWindow {
   QLabel* update_status_;
   QLabel* update_notes_;
   QProgressBar* update_bar_;
+  QCheckBox* update_always_;
   QPushButton *update_check_, *update_install_, *update_cancel_, *update_back_;
   // Settings
   QLineEdit* release_key_;
@@ -95,6 +101,7 @@ class Launcher : public QMainWindow {
   QComboBox* gpu_;
   QSpinBox* memory_;
   QLabel* folders_;
+  QPushButton* menu_change_ = nullptr;
 };
 
 }  // namespace russet
