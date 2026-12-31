@@ -29,6 +29,10 @@ using namespace russet;
 
 namespace {
 
+constexpr unsigned char kIcon[] = {
+#embed "icon-256.png"
+};
+
 struct Options {
   fs::path machine;
   std::string release = "Ctrl+Alt+G";
@@ -167,6 +171,11 @@ class Window {
     const SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | (options_.windowed ? SDL_WINDOW_RESIZABLE : SDL_WINDOW_FULLSCREEN);
     window_ = SDL_CreateWindow("Russet", 1280, 800, flags);
     if (!window_ || !(renderer_ = SDL_CreateRenderer(window_, nullptr))) return false;
+    // As the launcher does: without it, a desktop that has no desktop file of Russet's shows Wayland's own icon.
+    if (SDL_Surface* icon = SDL_LoadPNG_IO(SDL_IOFromConstMem(kIcon, sizeof kIcon), true)) {
+      SDL_SetWindowIcon(window_, icon);
+      SDL_DestroySurface(icon);
+    }
     // Drawn when macOS has a new picture; on Wayland the desktop keeps pictures whole. Waiting for the screen could
     // hold the release keys up while the window is covered.
     SDL_SetRenderVSync(renderer_, 0);

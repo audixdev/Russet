@@ -11,4 +11,4 @@ target_compile_options(russet-capture PRIVATE -Wall -Wextra)
 
 add_executable(russet-window main.cpp)
 target_link_libraries(russet-window PRIVATE russet-panel-link russet-capture russet-common SDL3::SDL3)
-target_compile_options(russet-window PRIVATE -Wall -Wextra)
+target_compile_options(russet-window PRIVATE -Wall -Wextra -Wno-c23-extensions --embed-dir=${PROJECT_SOURCE_DIR}/packaging)

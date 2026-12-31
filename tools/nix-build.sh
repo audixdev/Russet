@@ -6,7 +6,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 "$repo/tools/dev.sh" --copy
 # What Russet's own package is built from
 flake=$repo/work/flake
-for f in CMakeLists.txt LICENSE NOTICE UPSTREAM.md src icore packaging tools; do
+for f in CMakeLists.txt LICENSE NOTICE UPSTREAM.md src icore packaging branding tools; do
   rm -rf "${flake:?}/$f"
   cp -r "$repo/$f" "$flake/"
 done

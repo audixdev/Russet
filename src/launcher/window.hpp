@@ -4,6 +4,7 @@
 
 #include <functional>
 
+#include <QIcon>
 #include <QMainWindow>
 #include <optional>
 
@@ -24,6 +25,9 @@ class QVBoxLayout;
 
 namespace russet {
 
+// Russet's own, in the sizes desktops ask for
+QIcon app_icon();
+
 class Launcher : public QMainWindow {
   Q_OBJECT
  public:
@@ -32,9 +36,11 @@ class Launcher : public QMainWindow {
 
  protected:
   void closeEvent(QCloseEvent* e) override;
+  void changeEvent(QEvent* e) override;
 
  private:
   QWidget* home_page();
+  void show_name();  // in the letters for a light or a dark desktop
   QWidget* install_page();
   QWidget* updates_page();
   QWidget* settings_page();
@@ -69,7 +75,7 @@ class Launcher : public QMainWindow {
   QWidget *home_, *install_page_, *updates_, *settings_page_;
   // The menu
   QPushButton* launch_;
-  QLabel *mac_version_, *home_note_;
+  QLabel *mac_version_, *home_note_, *name_ = nullptr;
   // Installing
   QLineEdit *data_folder_, *firmware_folder_, *ipsw_;
   QRadioButton *download_, *local_;

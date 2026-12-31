@@ -30,6 +30,7 @@ llvmPackages.stdenv.mkDerivation {
         "src"
         "icore"
         "packaging"
+        "branding"
         "tools/arm64-run"
         "tools/panel"
         "LICENSE"

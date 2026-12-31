@@ -5,6 +5,7 @@ The mark is a russet apple on a chip: macOS, on an x86-64 computer.
 | File | For |
 | --- | --- |
 | [`io.github.audixdev.Russet.svg`](../packaging/io.github.audixdev.Russet.svg) | The mark and app icon, on light or dark |
+| [`icon-256.png`](../packaging/icon-256.png) | The same as a picture, for the macOS window. Drawn from the SVG: `rsvg-convert -w 256 -h 256` |
 | [`banner.svg`](banner.svg) | The top of the README |
 | [`wordmark-dark.svg`](wordmark-dark.svg) | The name, on light backgrounds |
 | [`wordmark-light.svg`](wordmark-light.svg) | The name, on dark backgrounds |

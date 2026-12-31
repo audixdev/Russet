@@ -187,6 +187,7 @@ void test_window(const QString& folder) {
   w.show();
   const auto b = [&](const char* name) { return w.findChild<QPushButton*>(name); };
   CHECK(b("launch")->isVisible() && b("launch")->text() == "Launch macOS");
+  CHECK(app_icon().availableSizes().size() == 7 && !w.findChild<QLabel*>("name")->pixmap().isNull());
   picture(w, "home");
   b("updates")->click();
   picture(w, "updates");

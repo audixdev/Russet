@@ -55,6 +55,13 @@ std::filesystem::path path(const QString& s) { return QFile::encodeName(s).toStd
 
 }  // namespace
 
+QIcon app_icon() {
+  const QIcon drawing(":/packaging/io.github.audixdev.Russet.svg");
+  QIcon icon;
+  for (const int size : {16, 24, 32, 48, 64, 128, 256}) icon.addPixmap(drawing.pixmap(QSize(size, size), 1.0));
+  return icon;
+}
+
 Launcher::Launcher() {
   setWindowTitle("Russet");
   resize(620, 520);
@@ -99,12 +106,18 @@ QWidget* Launcher::home_page() {
   auto* w = new QWidget;
   auto* all = new QVBoxLayout(w);
   all->setContentsMargins(28, 28, 28, 28);
-  auto* name = new QLabel("Russet");
-  QFont f = name->font();
-  f.setPointSizeF(f.pointSizeF() * 2.4);
-  f.setBold(true);
-  name->setFont(f);
-  all->addWidget(name);
+  auto* brand = new QHBoxLayout;
+  brand->setSpacing(18);
+  auto* mark = new QLabel;
+  mark->setPixmap(app_icon().pixmap(QSize(96, 96), devicePixelRatioF()));
+  brand->addWidget(mark);
+  brand->addWidget(name_ = new QLabel);
+  brand->addStretch(1);
+  name_->setObjectName("name");
+  name_->setAccessibleName("Russet");
+  show_name();
+  all->addLayout(brand);
+  all->addSpacing(8);
   all->addWidget(mac_version_ = words());
   all->addWidget(words("Russet " RUSSET_VERSION));
   all->addStretch(1);
@@ -116,7 +129,7 @@ QWidget* Launcher::home_page() {
   });
   launch_->setObjectName("launch");
   launch_->setMinimumHeight(56);
-  f = launch_->font();
+  QFont f = launch_->font();
   f.setPointSizeF(f.pointSizeF() * 1.3);
   launch_->setFont(f);
   all->addWidget(launch_);
@@ -128,6 +141,17 @@ QWidget* Launcher::home_page() {
   }
   all->addLayout(row);
   return w;
+}
+
+void Launcher::show_name() {
+  const bool dark = palette().color(QPalette::Window).lightness() < 128;
+  const QIcon letters(dark ? ":/branding/wordmark-light.svg" : ":/branding/wordmark-dark.svg");
+  name_->setPixmap(letters.pixmap(QSize(192, 48), devicePixelRatioF()));
+}
+
+void Launcher::changeEvent(QEvent* e) {
+  QMainWindow::changeEvent(e);
+  if (name_ && e->type() == QEvent::PaletteChange) show_name();
 }
 
 void Launcher::show_home() {
