@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
@@ -20,6 +21,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QSvgRenderer>
 #include <QVBoxLayout>
 
 #include "install/error.hpp"
@@ -53,12 +55,27 @@ bool hidden(const QString& path) {
 
 std::filesystem::path path(const QString& s) { return QFile::encodeName(s).toStdString(); }
 
+constexpr const char* kMark = ":/packaging/io.github.audixdev.Russet.svg";
+
+// Drawn here, as QIcon and QPixmap read SVG files only where Qt finds its plugins for them
+QPixmap drawing(const QString& file, QSize size, qreal ratio) {
+  QPixmap p(size * ratio);
+  p.fill(Qt::transparent);
+  QSvgRenderer svg(file);
+  if (!svg.isValid()) return {};
+  svg.setAspectRatioMode(Qt::KeepAspectRatio);
+  QPainter painter(&p);
+  svg.render(&painter);
+  painter.end();
+  p.setDevicePixelRatio(ratio);
+  return p;
+}
+
 }  // namespace
 
 QIcon app_icon() {
-  const QIcon drawing(":/packaging/io.github.audixdev.Russet.svg");
   QIcon icon;
-  for (const int size : {16, 24, 32, 48, 64, 128, 256}) icon.addPixmap(drawing.pixmap(QSize(size, size), 1.0));
+  for (const int size : {16, 24, 32, 48, 64, 128, 256}) icon.addPixmap(drawing(kMark, QSize(size, size), 1.0));
   return icon;
 }
 
@@ -109,7 +126,7 @@ QWidget* Launcher::home_page() {
   auto* brand = new QHBoxLayout;
   brand->setSpacing(18);
   auto* mark = new QLabel;
-  mark->setPixmap(app_icon().pixmap(QSize(96, 96), devicePixelRatioF()));
+  mark->setPixmap(drawing(kMark, QSize(96, 96), devicePixelRatioF()));
   brand->addWidget(mark);
   brand->addWidget(name_ = new QLabel);
   brand->addStretch(1);
@@ -145,8 +162,8 @@ QWidget* Launcher::home_page() {
 
 void Launcher::show_name() {
   const bool dark = palette().color(QPalette::Window).lightness() < 128;
-  const QIcon letters(dark ? ":/branding/wordmark-light.svg" : ":/branding/wordmark-dark.svg");
-  name_->setPixmap(letters.pixmap(QSize(192, 48), devicePixelRatioF()));
+  const char* letters = dark ? ":/branding/wordmark-light.svg" : ":/branding/wordmark-dark.svg";
+  name_->setPixmap(drawing(letters, QSize(192, 48), devicePixelRatioF()));
 }
 
 void Launcher::changeEvent(QEvent* e) {
