@@ -199,7 +199,8 @@ void test_report(const QString& folder) {
   write(logs_folder(s) + "/macos.log", "first line\n" + QByteArray(20000, 'x') + "\nopened " + home + "/secret\nlast line\n");
   const QString problem = "macOS ended unexpectedly (9); see " + logs_folder(s) + "/macos.log";
   const QString report = problem_report(s, problem);
-  CHECK(report.contains(problem) && report.contains("last line") && !report.contains("first line"));
+  // Not the path after it: the test's folder may be in the home folder, as on GitHub, and is shortened then.
+  CHECK(report.contains("macOS ended unexpectedly (9); see ") && report.contains("last line") && !report.contains("first line"));
   CHECK(report.contains("~/secret") && !report.contains(QString::fromUtf8(home) + "/"));
   CHECK(report.size() < 40000);
   const std::unique_ptr<QDialog> d(problem_window(nullptr, s, problem));
